@@ -5,9 +5,11 @@ from typing import TYPE_CHECKING
 
 import discord
 from discord import app_commands
+from discord.app_commands import locale_str
 from discord.ext import commands
 from loguru import logger
 
+from app.core.translator import translator
 from app.db.models import PanelTemplate
 from app.markup import parse_template
 from app.markup.validator import validate
@@ -19,7 +21,7 @@ _TEMPLATE_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
 
 
 async def _notify_template_creator(
-    bot: commands.Bot, created_by: int, message_id: int, errors: list[str]
+    bot: commands.Bot, created_by: int, message_id: int, errors: list[str], *, lang: str
 ) -> None:
     logger.warning(
         f"Edited template message {message_id} has validation errors; skipping update: {errors}"
@@ -28,7 +30,9 @@ async def _notify_template_creator(
         creator = await bot.fetch_user(created_by)
         error_list = "\n".join(f"• {e}" for e in errors)
         await creator.send(
-            f"⚠️ Your panel template (message `{message_id}`) has errors and could not be updated:\n{error_list}"
+            translator.translate(
+                "template_errors_dm", lang=lang, message_id=message_id, errors=error_list
+            )
         )
     except Exception as e:
         logger.warning(f"Could not notify template creator: {e}")
@@ -38,7 +42,7 @@ class TemplatesCog(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
         self._define_template_ctx_menu = app_commands.ContextMenu(
-            name="Define as Template", callback=self._define_template
+            name=locale_str("define_as_template"), callback=self._define_template
         )
         self.bot.tree.add_command(self._define_template_ctx_menu)
 
@@ -49,15 +53,16 @@ class TemplatesCog(commands.Cog):
 
     @app_commands.checks.has_permissions(manage_roles=True)
     async def _define_template(self, interaction: Interaction, message: discord.Message) -> None:
+        lang = interaction.locale.value
         if not message.content:
             await interaction.response.send_message(
-                "That message has no text content to parse.", ephemeral=True
+                translator.translate("no_text_content", lang=lang), ephemeral=True
             )
             return
 
         if message.guild is None:
             await interaction.response.send_message(
-                "This command can only be used in a server.", ephemeral=True
+                translator.translate("server_only_command", lang=lang), ephemeral=True
             )
             return
 
@@ -65,23 +70,25 @@ class TemplatesCog(commands.Cog):
 
         if parsed.template_id is None:
             await interaction.response.send_message(
-                "Message must contain a `[template id=...]` tag.", ephemeral=True
+                translator.translate("template_tag_required", lang=lang), ephemeral=True
             )
             return
 
         if not _TEMPLATE_ID_RE.match(parsed.template_id):
             await interaction.response.send_message(
-                f"Template ID `{parsed.template_id}` is invalid."
-                " Use alphanumeric characters, hyphens, and underscores (1-64 chars).",
+                translator.translate(
+                    "invalid_template_id", lang=lang, template_id=parsed.template_id
+                ),
                 ephemeral=True,
             )
             return
 
-        errors = validate(parsed)
+        errors = validate(parsed, lang=lang)
         if errors:
             error_list = "\n".join(f"• {e}" for e in errors)
             await interaction.response.send_message(
-                f"❌ **Template has errors:**\n{error_list}", ephemeral=True
+                translator.translate("template_has_errors", lang=lang, errors=error_list),
+                ephemeral=True,
             )
             return
 
@@ -91,7 +98,9 @@ class TemplatesCog(commands.Cog):
 
         if existing is not None and existing.source_message_id != message.id:
             await interaction.response.send_message(
-                f"Template ID `{parsed.template_id}` is already in use by another message.",
+                translator.translate(
+                    "template_id_in_use", lang=lang, template_id=parsed.template_id
+                ),
                 ephemeral=True,
             )
             return
@@ -115,7 +124,8 @@ class TemplatesCog(commands.Cog):
             )
 
         await interaction.response.send_message(
-            f"✅ Template `{parsed.template_id}` defined.", ephemeral=True
+            translator.translate("template_defined", lang=lang, template_id=parsed.template_id),
+            ephemeral=True,
         )
 
     @commands.Cog.listener()
@@ -137,6 +147,7 @@ class TemplatesCog(commands.Cog):
         if not message.content:
             return
 
+        lang = channel.guild.preferred_locale.value
         parsed = parse_template(message.content)
 
         if parsed.template_id is None:
@@ -154,17 +165,22 @@ class TemplatesCog(commands.Cog):
                 try:
                     creator = await self.bot.fetch_user(record.created_by)
                     await creator.send(
-                        f"⚠️ Could not rename template `{record.template_id}` to"
-                        f" `{parsed.template_id}` - that ID is already in use."
-                        " The old template remains unchanged."
+                        translator.translate(
+                            "template_rename_conflict_dm",
+                            lang=lang,
+                            old_id=record.template_id,
+                            new_id=parsed.template_id,
+                        )
                     )
                 except Exception as e:
                     logger.warning(f"Could not notify template creator of ID conflict: {e}")
                 return
 
-        errors = validate(parsed)
+        errors = validate(parsed, lang=lang)
         if errors:
-            await _notify_template_creator(self.bot, record.created_by, payload.message_id, errors)
+            await _notify_template_creator(
+                self.bot, record.created_by, payload.message_id, errors, lang=lang
+            )
             return
 
         record.template_id = parsed.template_id

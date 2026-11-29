@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 import discord
 from loguru import logger
 
+from app.core.translator import translator
 from app.db.models import PanelTemplate
 from app.markup import parse_template
 from app.markup.validator import validate
@@ -18,22 +19,25 @@ if TYPE_CHECKING:
 
 async def _apply_role(i: Interaction, mode: str, role: discord.Role) -> None:
     assert i.guild is not None
+    lang = i.locale.value
     bot_member = i.guild.me
     if role >= bot_member.top_role:
         await i.response.send_message(
-            f"I cannot assign **{role.name}**, it is above my highest role.", ephemeral=True
+            translator.translate("role_above_bot", lang=lang, role=role.name), ephemeral=True
         )
         return
 
     if not bot_member.guild_permissions.manage_roles:
         await i.response.send_message(
-            "I need the **Manage Roles** permission to assign roles.", ephemeral=True
+            translator.translate("need_manage_roles", lang=lang), ephemeral=True
         )
         return
 
     member = i.user
     if not isinstance(member, discord.Member):
-        await i.response.send_message("Could not resolve your member data.", ephemeral=True)
+        await i.response.send_message(
+            translator.translate("member_unresolved", lang=lang), ephemeral=True
+        )
         return
 
     await i.response.defer(ephemeral=True)
@@ -41,43 +45,54 @@ async def _apply_role(i: Interaction, mode: str, role: discord.Role) -> None:
     try:
         if mode == "add":
             await member.add_roles(role, reason="Role panel")
-            await i.followup.send(f"✅ Added **{role.name}**.", ephemeral=True)
+            await i.followup.send(
+                translator.translate("role_added", lang=lang, role=role.name), ephemeral=True
+            )
         elif mode == "remove" or role in member.roles:
             await member.remove_roles(role, reason="Role panel")
-            await i.followup.send(f"✅ Removed **{role.name}**.", ephemeral=True)
+            await i.followup.send(
+                translator.translate("role_removed", lang=lang, role=role.name), ephemeral=True
+            )
         else:
             await member.add_roles(role, reason="Role panel")
-            await i.followup.send(f"✅ Added **{role.name}**.", ephemeral=True)
+            await i.followup.send(
+                translator.translate("role_added", lang=lang, role=role.name), ephemeral=True
+            )
 
     except discord.Forbidden:
         logger.warning(f"Missing permissions to assign role {role.id}")
-        await i.followup.send("I don't have permission to assign that role.", ephemeral=True)
+        await i.followup.send(translator.translate("no_role_permission", lang=lang), ephemeral=True)
 
     except discord.HTTPException as e:
         logger.exception(f"HTTP error assigning role {role.id}: {e}")
-        await i.followup.send("Something went wrong. Please try again.", ephemeral=True)
+        await i.followup.send(
+            translator.translate("something_went_wrong", lang=lang), ephemeral=True
+        )
 
 
 async def _apply_role_and_refresh(
     i: Interaction, mode: str, role: discord.Role, template_id: str
 ) -> None:
     assert i.guild is not None
+    lang = i.locale.value
     bot_member = i.guild.me
     if role >= bot_member.top_role:
         await i.response.send_message(
-            f"I cannot assign **{role.name}**, it is above my highest role.", ephemeral=True
+            translator.translate("role_above_bot", lang=lang, role=role.name), ephemeral=True
         )
         return
 
     if not bot_member.guild_permissions.manage_roles:
         await i.response.send_message(
-            "I need the **Manage Roles** permission to assign roles.", ephemeral=True
+            translator.translate("need_manage_roles", lang=lang), ephemeral=True
         )
         return
 
     member = i.user
     if not isinstance(member, discord.Member):
-        await i.response.send_message("Could not resolve your member data.", ephemeral=True)
+        await i.response.send_message(
+            translator.translate("member_unresolved", lang=lang), ephemeral=True
+        )
         return
 
     try:
@@ -90,17 +105,22 @@ async def _apply_role_and_refresh(
     except discord.Forbidden:
         logger.warning(f"Missing permissions to assign role {role.id}")
         await i.response.send_message(
-            "I don't have permission to assign that role.", ephemeral=True
+            translator.translate("no_role_permission", lang=lang), ephemeral=True
         )
         return
     except discord.HTTPException as e:
         logger.exception(f"HTTP error assigning role {role.id}: {e}")
-        await i.response.send_message("Something went wrong. Please try again.", ephemeral=True)
+        await i.response.send_message(
+            translator.translate("something_went_wrong", lang=lang), ephemeral=True
+        )
         return
 
     record = await PanelTemplate.filter(guild_id=i.guild_id, template_id=template_id).first()
     if record is None:
-        await i.response.send_message(f"Template `{template_id}` not found.", ephemeral=True)
+        await i.response.send_message(
+            translator.translate("template_not_found", lang=lang, template_id=template_id),
+            ephemeral=True,
+        )
         return
 
     assert i.guild is not None
@@ -128,14 +148,17 @@ class RolePanelButton(
     async def callback(self, i: Interaction) -> None:
         if not i.guild:
             await i.response.send_message(
-                "This button can only be used in a server.", ephemeral=True
+                translator.translate("server_only_button", lang=i.locale.value), ephemeral=True
             )
             return
 
         role = i.guild.get_role(self.role_id)
         if role is None:
             await i.response.send_message(
-                f"Role `{self.role_id}` no longer exists.", ephemeral=True
+                translator.translate(
+                    "role_id_not_found", lang=i.locale.value, role_id=self.role_id
+                ),
+                ephemeral=True,
             )
             return
 
@@ -160,14 +183,15 @@ class RolePanelButtonByName(
     async def callback(self, i: Interaction) -> None:
         if not i.guild:
             await i.response.send_message(
-                "This button can only be used in a server.", ephemeral=True
+                translator.translate("server_only_button", lang=i.locale.value), ephemeral=True
             )
             return
 
         role = discord.utils.get(i.guild.roles, name=self.label)
         if role is None:
             await i.response.send_message(
-                f"No role named **{self.label}** was found in this server.", ephemeral=True
+                translator.translate("role_name_not_found", lang=i.locale.value, role=self.label),
+                ephemeral=True,
             )
             return
 
@@ -195,14 +219,17 @@ class StatefulRolePanelButton(
     async def callback(self, i: Interaction) -> None:
         if not i.guild:
             await i.response.send_message(
-                "This button can only be used in a server.", ephemeral=True
+                translator.translate("server_only_button", lang=i.locale.value), ephemeral=True
             )
             return
 
         role = i.guild.get_role(self.role_id)
         if role is None:
             await i.response.send_message(
-                f"Role `{self.role_id}` no longer exists.", ephemeral=True
+                translator.translate(
+                    "role_id_not_found", lang=i.locale.value, role_id=self.role_id
+                ),
+                ephemeral=True,
             )
             return
 
@@ -228,14 +255,15 @@ class StatefulRolePanelButtonByName(
     async def callback(self, i: Interaction) -> None:
         if not i.guild:
             await i.response.send_message(
-                "This button can only be used in a server.", ephemeral=True
+                translator.translate("server_only_button", lang=i.locale.value), ephemeral=True
             )
             return
 
         role = discord.utils.get(i.guild.roles, name=self.label)
         if role is None:
             await i.response.send_message(
-                f"No role named **{self.label}** was found in this server.", ephemeral=True
+                translator.translate("role_name_not_found", lang=i.locale.value, role=self.label),
+                ephemeral=True,
             )
             return
 
@@ -258,26 +286,33 @@ class TemplateButton(
     async def callback(self, i: Interaction) -> None:
         if not i.guild:
             await i.response.send_message(
-                "This button can only be used in a server.", ephemeral=True
+                translator.translate("server_only_button", lang=i.locale.value), ephemeral=True
             )
             return
 
         await i.response.defer(ephemeral=True)
 
+        lang = i.locale.value
         record = await PanelTemplate.filter(
             guild_id=i.guild_id, template_id=self.template_id
         ).first()
 
         if record is None:
-            await i.followup.send(f"Template `{self.template_id}` not found.", ephemeral=True)
+            await i.followup.send(
+                translator.translate("template_not_found", lang=lang, template_id=self.template_id),
+                ephemeral=True,
+            )
             return
 
         parsed = parse_template(record.content)
-        errors = validate(parsed)
+        errors = validate(parsed, lang=lang)
 
         if errors:
             error_list = "\n".join(f"• {e}" for e in errors)
-            await i.followup.send(f"❌ **Template has errors:**\n{error_list}", ephemeral=True)
+            await i.followup.send(
+                translator.translate("template_has_errors", lang=lang, errors=error_list),
+                ephemeral=True,
+            )
             return
 
         member = i.user if isinstance(i.user, discord.Member) else None

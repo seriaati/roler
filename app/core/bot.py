@@ -4,6 +4,7 @@ from discord.ext import commands
 from loguru import logger
 
 from app.core.command_tree import CommandTree
+from app.core.translator import AppCommandTranslator, translator
 from app.panel.views import (
     RolePanelButton,
     RolePanelButtonByName,
@@ -34,6 +35,8 @@ class Roler(commands.Bot):
         await self.load_extension("jishaku")
 
     async def setup_hook(self) -> None:
+        await translator.load()
+        await self.tree.set_translator(AppCommandTranslator())
         self.add_dynamic_items(
             RolePanelButton,
             RolePanelButtonByName,

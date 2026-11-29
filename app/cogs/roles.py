@@ -4,10 +4,11 @@ from typing import TYPE_CHECKING
 
 import discord
 from discord import app_commands
+from discord.app_commands import locale_str
 from discord.ext import commands
 from loguru import logger
 
-from app.constants import WEBHOOK_SPONSOR_MESSAGE
+from app.core.translator import DEFAULT_LANG, translator
 from app.db.models import RolePanel
 from app.markup import parse_template
 from app.markup.validator import validate
@@ -45,22 +46,27 @@ async def _send_via_webhook(
 
 
 class ChannelPickerView(discord.ui.View):
-    def __init__(self, source_message: discord.Message) -> None:
+    def __init__(self, source_message: discord.Message, *, lang: str) -> None:
         super().__init__(timeout=120)
         self.source_message = source_message
         self.selected_channel: discord.TextChannel | None = None
+        self.channel_select.placeholder = translator.translate(
+            "channel_picker_placeholder", lang=lang
+        )
 
     @discord.ui.select(
         cls=discord.ui.ChannelSelect,
         channel_types=[discord.ChannelType.text, discord.ChannelType.news],
-        placeholder="Select a channel to post the panel in…",
     )
     async def channel_select(
         self, interaction: Interaction, select: discord.ui.ChannelSelect
     ) -> None:
         channel = select.values[0].resolve()
         if not isinstance(channel, discord.TextChannel):
-            await interaction.response.send_message("Please select a text channel.", ephemeral=True)
+            await interaction.response.send_message(
+                translator.translate("select_text_channel", lang=interaction.locale.value),
+                ephemeral=True,
+            )
             return
 
         self.selected_channel = channel
@@ -72,24 +78,28 @@ class ChannelPickerView(discord.ui.View):
 async def _resolve_bot_user(interaction: Interaction) -> discord.ClientUser | None:
     bot_user = interaction.client.user
     if bot_user is None:
-        await interaction.response.send_message("Bot user is unavailable.", ephemeral=True)
+        await interaction.response.send_message(
+            translator.translate("bot_user_unavailable", lang=interaction.locale.value),
+            ephemeral=True,
+        )
     return bot_user
 
 
 async def _setup_webhook(
     interaction: Interaction, target_channel: discord.TextChannel, bot_user: discord.ClientUser
 ) -> discord.Webhook | None:
+    lang = interaction.locale.value
     try:
         return await _get_or_create_webhook(target_channel, bot_user)
     except discord.Forbidden:
         await interaction.response.send_message(
-            f"I need the **Manage Webhooks** permission in {target_channel.mention}.",
+            translator.translate("need_manage_webhooks", lang=lang, channel=target_channel.mention),
             ephemeral=True,
         )
     except discord.HTTPException as e:
         logger.exception(f"Failed to get/create webhook in {target_channel.id}: {e}")
         await interaction.response.send_message(
-            "Failed to set up the webhook. Please try again.", ephemeral=True
+            translator.translate("webhook_setup_failed", lang=lang), ephemeral=True
         )
     return None
 
@@ -110,13 +120,16 @@ async def _send_panel_via_webhook(
         sent = await _send_via_webhook(webhook, view, template, bot_user)
     except discord.Forbidden:
         await interaction.response.send_message(
-            f"I don't have permission to send messages in {target_channel.mention}.", ephemeral=True
+            translator.translate(
+                "no_send_permission", lang=interaction.locale.value, channel=target_channel.mention
+            ),
+            ephemeral=True,
         )
         return False
     except discord.HTTPException as e:
         logger.exception(f"Failed to send panel to {target_channel.id}: {e}")
         await interaction.response.send_message(
-            "Failed to send the panel. Please try again.", ephemeral=True
+            translator.translate("panel_send_failed", lang=interaction.locale.value), ephemeral=True
         )
         return False
 
@@ -150,13 +163,16 @@ async def _send_panel_as_bot(
         sent = await target_channel.send(view=view)
     except discord.Forbidden:
         await interaction.response.send_message(
-            f"I don't have permission to send messages in {target_channel.mention}.", ephemeral=True
+            translator.translate(
+                "no_send_permission", lang=interaction.locale.value, channel=target_channel.mention
+            ),
+            ephemeral=True,
         )
         return False
     except discord.HTTPException as e:
         logger.exception(f"Failed to send panel to {target_channel.id}: {e}")
         await interaction.response.send_message(
-            "Failed to send the panel. Please try again.", ephemeral=True
+            translator.translate("panel_send_failed", lang=interaction.locale.value), ephemeral=True
         )
         return False
 
@@ -175,20 +191,22 @@ async def _send_panel_as_bot(
 async def _create_panel(
     interaction: Interaction, source_message: discord.Message, target_channel: discord.TextChannel
 ) -> None:
+    lang = interaction.locale.value
     if source_message.guild is None:
         await interaction.response.send_message(
-            "This command can only be used in a server.", ephemeral=True
+            translator.translate("server_only_command", lang=lang), ephemeral=True
         )
         return
 
     content = source_message.content
     template = parse_template(content)
-    errors = validate(template)
+    errors = validate(template, lang=lang)
 
     if errors:
         error_list = "\n".join(f"• {e}" for e in errors)
         await interaction.response.send_message(
-            f"❌ **Template has errors:**\n{error_list}", ephemeral=True
+            translator.translate("template_has_errors", lang=lang, errors=error_list),
+            ephemeral=True,
         )
         return
 
@@ -198,7 +216,9 @@ async def _create_panel(
 
     if template.webhook.present:
         if not await is_sponsor(interaction.user.id):
-            await interaction.response.send_message(WEBHOOK_SPONSOR_MESSAGE, ephemeral=True)
+            await interaction.response.send_message(
+                translator.translate("webhook_sponsor_only", lang=lang), ephemeral=True
+            )
             return
         ok = await _send_panel_via_webhook(
             interaction, source_message, target_channel, template, bot_user
@@ -208,7 +228,8 @@ async def _create_panel(
 
     if ok:
         await interaction.response.send_message(
-            f"✅ Role panel created in {target_channel.mention}.", ephemeral=True
+            translator.translate("panel_created", lang=lang, channel=target_channel.mention),
+            ephemeral=True,
         )
 
 
@@ -216,10 +237,10 @@ class RolesCog(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
         self._create_ctx_menu = app_commands.ContextMenu(
-            name="Create Role Panel", callback=self._create_role_panel
+            name=locale_str("create_role_panel"), callback=self._create_role_panel
         )
         self._delete_ctx_menu = app_commands.ContextMenu(
-            name="Delete Role Panel", callback=self._delete_role_panel
+            name=locale_str("delete_role_panel"), callback=self._delete_role_panel
         )
         self.bot.tree.add_command(self._create_ctx_menu)
         self.bot.tree.add_command(self._delete_ctx_menu)
@@ -230,42 +251,45 @@ class RolesCog(commands.Cog):
 
     @app_commands.checks.has_permissions(manage_roles=True)
     async def _create_role_panel(self, interaction: Interaction, message: discord.Message) -> None:
+        lang = interaction.locale.value
         if not message.content:
             await interaction.response.send_message(
-                "That message has no text content to parse.", ephemeral=True
+                translator.translate("no_text_content", lang=lang), ephemeral=True
             )
             return
 
         template = parse_template(message.content)
-        errors = validate(template)
+        errors = validate(template, lang=lang)
 
         if errors:
             error_list = "\n".join(f"• {e}" for e in errors)
             await interaction.response.send_message(
-                f"❌ **Template has errors:**\n{error_list}", ephemeral=True
+                translator.translate("template_has_errors", lang=lang, errors=error_list),
+                ephemeral=True,
             )
             return
 
         existing = await RolePanel.filter(source_message_id=message.id).first()
         if existing:
             await interaction.response.send_message(
-                "A role panel already exists for that message. Delete it first.", ephemeral=True
+                translator.translate("panel_already_exists", lang=lang), ephemeral=True
             )
             return
 
-        view = ChannelPickerView(source_message=message)
+        view = ChannelPickerView(source_message=message, lang=lang)
         await interaction.response.send_message(
-            "Select the channel where the role panel should be posted:", view=view, ephemeral=True
+            translator.translate("channel_picker_prompt", lang=lang), view=view, ephemeral=True
         )
 
     @app_commands.checks.has_permissions(manage_roles=True)
     async def _delete_role_panel(self, interaction: Interaction, message: discord.Message) -> None:
+        lang = interaction.locale.value
         panel = await RolePanel.filter(source_message_id=message.id).first()
         if panel is None:
             panel = await RolePanel.filter(target_message_id=message.id).first()
         if panel is None:
             await interaction.response.send_message(
-                "No role panel is linked to that message.", ephemeral=True
+                translator.translate("no_panel_linked", lang=lang), ephemeral=True
             )
             return
 
@@ -291,7 +315,9 @@ class RolesCog(commands.Cog):
                     logger.warning(f"Could not delete target panel message: {e}")
 
         await panel.delete()
-        await interaction.response.send_message("✅ Role panel deleted.", ephemeral=True)
+        await interaction.response.send_message(
+            translator.translate("panel_deleted", lang=lang), ephemeral=True
+        )
 
     @commands.Cog.listener()
     async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent) -> None:  # noqa: PLR0911
@@ -308,7 +334,7 @@ class RolesCog(commands.Cog):
             return
 
         template = parse_template(source_message.content)
-        errors = validate(template)
+        errors = validate(template, lang=channel.guild.preferred_locale.value)
 
         if errors:
             await self._notify_creator_of_errors(panel, payload.message_id, errors)
@@ -340,7 +366,11 @@ class RolesCog(commands.Cog):
         if wants_webhook and not await is_sponsor(panel.created_by):
             try:
                 creator = await self.bot.fetch_user(panel.created_by)
-                await creator.send(WEBHOOK_SPONSOR_MESSAGE)
+                await creator.send(
+                    translator.translate(
+                        "webhook_sponsor_only", lang=channel.guild.preferred_locale.value
+                    )
+                )
             except Exception as e:
                 logger.warning(f"Could not notify panel creator of sponsor requirement: {e}")
             return
@@ -351,6 +381,10 @@ class RolesCog(commands.Cog):
             await self._edit_bot_message(panel, view, target_channel)
         else:
             await self._resend_panel(panel, view, template, target_channel, bot_user)
+
+    def _guild_lang(self, guild_id: int) -> str:
+        guild = self.bot.get_guild(guild_id)
+        return guild.preferred_locale.value if guild else DEFAULT_LANG
 
     async def _fetch_source_message(
         self, channel: discord.TextChannel, message_id: int
@@ -371,7 +405,12 @@ class RolesCog(commands.Cog):
             creator = await self.bot.fetch_user(panel.created_by)
             error_list = "\n".join(f"• {e}" for e in errors)
             await creator.send(
-                f"⚠️ Your role panel template (message `{message_id}`) has errors and could not be updated:\n{error_list}"
+                translator.translate(
+                    "panel_errors_dm",
+                    lang=self._guild_lang(panel.guild_id),
+                    message_id=message_id,
+                    errors=error_list,
+                )
             )
         except Exception as e:
             logger.warning(f"Could not notify panel creator: {e}")
@@ -382,7 +421,12 @@ class RolesCog(commands.Cog):
         try:
             creator = await self.bot.fetch_user(panel.created_by)
             await creator.send(
-                f"⚠️ Your role panel (message `{message_id}`) could not be updated: {reason}"
+                translator.translate(
+                    "panel_update_failed_dm",
+                    lang=self._guild_lang(panel.guild_id),
+                    message_id=message_id,
+                    reason=reason,
+                )
             )
         except Exception as e:
             logger.warning(f"Could not notify panel creator of failure: {e}")

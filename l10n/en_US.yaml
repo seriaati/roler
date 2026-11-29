@@ -1,0 +1,83 @@
+create_role_panel: Create Role Panel
+delete_role_panel: Delete Role Panel
+define_as_template: Define as Template
+error_title: An error occurred
+error_desc: |-
+  An unexpected error occurred. Please try again later.
+  If the problem persists, please contact the developer.
+server_only_command: This command can only be used in a server.
+server_only_button: This button can only be used in a server.
+no_text_content: That message has no text content to parse.
+template_has_errors: |-
+  ❌ **Template has errors:**
+  {errors}
+channel_picker_placeholder: Select a channel to post the panel in…
+channel_picker_prompt: "Select the channel where the role panel should be posted:"
+select_text_channel: Please select a text channel.
+bot_user_unavailable: Bot user is unavailable.
+need_manage_webhooks: I need the **Manage Webhooks** permission in {channel}.
+webhook_setup_failed: Failed to set up the webhook. Please try again.
+no_send_permission: I don't have permission to send messages in {channel}.
+panel_send_failed: Failed to send the panel. Please try again.
+panel_created: ✅ Role panel created in {channel}.
+panel_already_exists: A role panel already exists for that message. Delete it first.
+no_panel_linked: No role panel is linked to that message.
+panel_deleted: ✅ Role panel deleted.
+panel_errors_dm: |-
+  ⚠️ Your role panel template (message `{message_id}`) has errors and could not be updated:
+  {errors}
+panel_update_failed_dm: "⚠️ Your role panel (message `{message_id}`) could not be updated: {reason}"
+webhook_sponsor_only: |-
+  💎 **Webhooks are a sponsor-only feature.**
+
+  Custom webhook identities (the `[webhook]` tag) require a sponsorship.
+
+  For ways to sponsor and how to claim perks, visit [sponsor.seria.moe](<https://sponsor.seria.moe>).
+
+  Your panel will still work without the `[webhook]` tag, it'll just post as the bot.
+template_tag_required: Message must contain a `[template id=...]` tag.
+invalid_template_id: Template ID `{template_id}` is invalid. Use alphanumeric characters, hyphens, and underscores (1-64 chars).
+template_id_in_use: Template ID `{template_id}` is already in use by another message.
+template_defined: ✅ Template `{template_id}` defined.
+template_errors_dm: |-
+  ⚠️ Your panel template (message `{message_id}`) has errors and could not be updated:
+  {errors}
+template_rename_conflict_dm: ⚠️ Could not rename template `{old_id}` to `{new_id}` - that ID is already in use. The old template remains unchanged.
+template_not_found: Template `{template_id}` not found.
+role_above_bot: I cannot assign **{role}**, it is above my highest role.
+need_manage_roles: I need the **Manage Roles** permission to assign roles.
+member_unresolved: Could not resolve your member data.
+role_added: ✅ Added **{role}**.
+role_removed: ✅ Removed **{role}**.
+no_role_permission: I don't have permission to assign that role.
+something_went_wrong: Something went wrong. Please try again.
+role_id_not_found: Role `{role_id}` no longer exists.
+role_name_not_found: No role named **{role}** was found in this server.
+val_webhook_name_length: Webhook name must be between 1 and 80 characters (got {length})
+val_webhook_avatar_url: Webhook avatar must be a valid HTTP(S) URL (got {url!r})
+val_template_button_has_role: "Row {row}: template button cannot also have a role= attribute"
+val_template_button_needs_label: "Row {row}: template button needs a label or emoji"
+val_template_button_invalid_id: "Row {row}: template ID {template!r} is invalid (use alphanumeric characters, hyphens, and underscores, 1-64 chars)"
+val_template_button_duplicate: "Row {row}: template {template!r} is already used by another button"
+val_role_id_duplicate: "Row {row}: role ID {role_id} is already used by another button"
+val_role_id_invalid: "Row {row}: button has an invalid role ID ({role_id!r})"
+val_button_needs_label_for_name: "Row {row}: button without a role= attribute must have a label to match by name"
+val_role_name_duplicate: "Row {row}: role name {name!r} is already used by another button"
+val_url_button_invalid_url: "Row {row}: URL button has an invalid URL {url!r} (must start with http:// or https://)"
+val_url_button_has_role: "Row {row}: URL button cannot also have a role= attribute"
+val_url_button_has_template: "Row {row}: URL button cannot also have a template= attribute"
+val_url_button_color: "Row {row}: URL buttons are always grey; color={color!r} has no effect"
+val_row_too_many_buttons: Row {row} has {count} buttons, max is 5
+val_disabled_button_needs_label: "Row {row}: disabled button needs a label or emoji"
+val_button_needs_label: "Row {row}: button for role {role_id} needs a label or emoji"
+val_button_invalid_color: "Row {row}: button for role {role_id} has invalid color {color!r}"
+val_button_invalid_mode: "Row {row}: button for role {role_id} has invalid mode {mode!r}"
+val_section_children: "Section {index}: must have between 1 and 3 text children (got {count})"
+val_thumbnail_invalid_url: "Section {index}: thumbnail URL {url!r} is invalid (must start with http:// or https://)"
+val_thumbnail_description_length: "Section {index}: thumbnail description exceeds 256 characters (got {length})"
+val_image_invalid_url: "Image {index}: URL {url!r} is invalid (must start with http:// or https://)"
+val_gallery_empty: "Gallery {index}: must have at least 1 item"
+val_gallery_too_many: "Gallery {index}: has {count} items, max is 10"
+val_gallery_item_invalid_url: "Gallery {index}, item {item}: URL {url!r} is invalid (must start with http:// or https://)"
+val_too_many_rows: Too many button rows ({count}), max is 5
+val_separator_invalid_size: Separator {index} has invalid size {size!r}
