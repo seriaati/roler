@@ -55,23 +55,25 @@ role_id_not_found: 身分組 `{role_id}` 已不存在。
 role_name_not_found: 在此伺服器中找不到名為 **{role}** 的身分組。
 val_webhook_name_length: Webhook 名稱長度必須介於 1 到 80 個字元之間（目前為 {length} 個）
 val_webhook_avatar_url: Webhook 頭像必須是有效的 HTTP(S) 網址（目前為 {url!r}）
-val_template_button_has_role: 第 {row} 列：範本按鈕不能同時設定 role= 屬性
-val_template_button_needs_label: 第 {row} 列：範本按鈕需要標籤或表情符號
-val_template_button_invalid_id: 第 {row} 列：範本 ID {template!r} 無效（只能使用英數字元、連字號和底線，1-64 個字元）
-val_template_button_duplicate: 第 {row} 列：範本 {template!r} 已被其他按鈕使用
-val_role_id_duplicate: 第 {row} 列：身分組 ID {role_id} 已被其他按鈕使用
-val_role_id_invalid: 第 {row} 列：按鈕的身分組 ID 無效（{role_id!r}）
-val_button_needs_label_for_name: 第 {row} 列：沒有 role= 屬性的按鈕必須設定標籤，才能依名稱比對身分組
-val_role_name_duplicate: 第 {row} 列：身分組名稱 {name!r} 已被其他按鈕使用
-val_url_button_invalid_url: 第 {row} 列：網址按鈕的網址 {url!r} 無效（必須以 http:// 或 https:// 開頭）
-val_url_button_has_role: 第 {row} 列：網址按鈕不能同時設定 role= 屬性
-val_url_button_has_template: 第 {row} 列：網址按鈕不能同時設定 template= 屬性
-val_url_button_color: 第 {row} 列：網址按鈕一律為灰色，color={color!r} 不會生效
+val_location_row: 第 {row} 列
+val_location_section: 第 {index} 個區段
+val_template_button_has_role: "{location}：範本按鈕不能同時設定 role= 屬性"
+val_template_button_needs_label: "{location}：範本按鈕需要標籤或表情符號"
+val_template_button_invalid_id: "{location}：範本 ID {template!r} 無效（只能使用英數字元、連字號和底線，1-64 個字元）"
+val_template_button_duplicate: "{location}：範本 {template!r} 已被其他按鈕使用"
+val_role_id_duplicate: "{location}：身分組 ID {role_id} 已被其他按鈕使用"
+val_role_id_invalid: "{location}：按鈕的身分組 ID 無效（{role_id!r}）"
+val_button_needs_label_for_name: "{location}：沒有 role= 屬性的按鈕必須設定標籤，才能依名稱比對身分組"
+val_role_name_duplicate: "{location}：身分組名稱 {name!r} 已被其他按鈕使用"
+val_url_button_invalid_url: "{location}：網址按鈕的網址 {url!r} 無效（必須以 http:// 或 https:// 開頭）"
+val_url_button_has_role: "{location}：網址按鈕不能同時設定 role= 屬性"
+val_url_button_has_template: "{location}：網址按鈕不能同時設定 template= 屬性"
+val_url_button_color: "{location}：網址按鈕一律為灰色，color={color!r} 不會生效"
 val_row_too_many_buttons: 第 {row} 列有 {count} 個按鈕，上限為 5 個
-val_disabled_button_needs_label: 第 {row} 列：停用的按鈕需要標籤或表情符號
-val_button_needs_label: 第 {row} 列：身分組 {role_id} 的按鈕需要標籤或表情符號
-val_button_invalid_color: 第 {row} 列：身分組 {role_id} 的按鈕顏色 {color!r} 無效
-val_button_invalid_mode: 第 {row} 列：身分組 {role_id} 的按鈕模式 {mode!r} 無效
+val_disabled_button_needs_label: "{location}：停用的按鈕需要標籤或表情符號"
+val_button_needs_label: "{location}：身分組 {role_id} 的按鈕需要標籤或表情符號"
+val_button_invalid_color: "{location}：身分組 {role_id} 的按鈕顏色 {color!r} 無效"
+val_button_invalid_mode: "{location}：身分組 {role_id} 的按鈕模式 {mode!r} 無效"
 val_section_children: 第 {index} 個區段：必須包含 1 到 3 個文字子項目（目前為 {count} 個）
 val_thumbnail_invalid_url: 第 {index} 個區段：縮圖網址 {url!r} 無效（必須以 http:// 或 https:// 開頭）
 val_thumbnail_description_length: 第 {index} 個區段：縮圖描述超過 256 個字元（目前為 {length} 個）

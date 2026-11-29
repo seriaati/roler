@@ -53,56 +53,58 @@ def _validate_webhook(template: ParsedTemplate, errors: _Errors) -> None:
             errors.add("val_webhook_avatar_url", url=url)
 
 
-def _validate_template_button(row_idx: int, btn: ButtonNode, errors: _Errors) -> None:
+def _validate_template_button(location: str, btn: ButtonNode, errors: _Errors) -> None:
     if btn.role_id is not None:
-        errors.add("val_template_button_has_role", row=row_idx)
+        errors.add("val_template_button_has_role", location=location)
     if btn.label is None and btn.emoji is None:
-        errors.add("val_template_button_needs_label", row=row_idx)
+        errors.add("val_template_button_needs_label", location=location)
     if btn.template_ref and not _TEMPLATE_ID_RE.match(btn.template_ref):
-        errors.add("val_template_button_invalid_id", row=row_idx, template=btn.template_ref)
+        errors.add("val_template_button_invalid_id", location=location, template=btn.template_ref)
 
 
 def _validate_button_identity(
-    row_idx: int, btn: ButtonNode, seen: _SeenButtons, errors: _Errors
+    location: str, btn: ButtonNode, seen: _SeenButtons, errors: _Errors
 ) -> None:
     if btn.template_ref is not None:
-        _validate_template_button(row_idx, btn, errors)
+        _validate_template_button(location, btn, errors)
         if btn.template_ref in seen.template_refs:
-            errors.add("val_template_button_duplicate", row=row_idx, template=btn.template_ref)
+            errors.add(
+                "val_template_button_duplicate", location=location, template=btn.template_ref
+            )
         else:
             seen.template_refs.add(btn.template_ref)
         return
 
     if btn.role_id is not None:
         if btn.role_id in seen.role_ids:
-            errors.add("val_role_id_duplicate", row=row_idx, role_id=btn.role_id)
+            errors.add("val_role_id_duplicate", location=location, role_id=btn.role_id)
         else:
             seen.role_ids.add(btn.role_id)
         if not (_MIN_SNOWFLAKE <= btn.role_id <= _MAX_SNOWFLAKE):
-            errors.add("val_role_id_invalid", row=row_idx, role_id=btn.role_id)
+            errors.add("val_role_id_invalid", location=location, role_id=btn.role_id)
         return
 
     if btn.label is None:
-        errors.add("val_button_needs_label_for_name", row=row_idx)
+        errors.add("val_button_needs_label_for_name", location=location)
         return
 
     label_key = btn.label.lower()
     if label_key in seen.role_names:
-        errors.add("val_role_name_duplicate", row=row_idx, name=btn.label)
+        errors.add("val_role_name_duplicate", location=location, name=btn.label)
     else:
         seen.role_names.add(label_key)
 
 
-def _validate_url_button(row_idx: int, btn: ButtonNode, errors: _Errors) -> None:
+def _validate_url_button(location: str, btn: ButtonNode, errors: _Errors) -> None:
     assert btn.url is not None
     if not btn.url.startswith(("http://", "https://")):
-        errors.add("val_url_button_invalid_url", row=row_idx, url=btn.url)
+        errors.add("val_url_button_invalid_url", location=location, url=btn.url)
     if btn.role_id is not None:
-        errors.add("val_url_button_has_role", row=row_idx)
+        errors.add("val_url_button_has_role", location=location)
     if btn.template_ref is not None:
-        errors.add("val_url_button_has_template", row=row_idx)
+        errors.add("val_url_button_has_template", location=location)
     if btn.color not in {"grey", "blurple"}:
-        errors.add("val_url_button_color", row=row_idx, color=btn.color)
+        errors.add("val_url_button_color", location=location, color=btn.color)
 
 
 def _validate_button_row(
@@ -111,39 +113,48 @@ def _validate_button_row(
     if len(row.buttons) > 5:
         errors.add("val_row_too_many_buttons", row=row_idx, count=len(row.buttons))
 
-    for btn in row.buttons:
+    location = translator.translate("val_location_row", lang=errors.lang, row=row_idx)
+    _validate_buttons(location, row.buttons, seen, errors)
+
+
+def _validate_buttons(
+    location: str, buttons: list[ButtonNode], seen: _SeenButtons, errors: _Errors
+) -> None:
+    for btn in buttons:
         if btn.url is not None:
-            _validate_url_button(row_idx, btn, errors)
+            _validate_url_button(location, btn, errors)
             continue
 
         if btn.disabled:
             if btn.label is None and btn.emoji is None:
-                errors.add("val_disabled_button_needs_label", row=row_idx)
+                errors.add("val_disabled_button_needs_label", location=location)
             if btn.template_ref is not None:
-                _validate_template_button(row_idx, btn, errors)
+                _validate_template_button(location, btn, errors)
             if (
                 btn.template_ref is None
                 and btn.role_id is not None
                 and not (_MIN_SNOWFLAKE <= btn.role_id <= _MAX_SNOWFLAKE)
             ):
-                errors.add("val_role_id_invalid", row=row_idx, role_id=btn.role_id)
+                errors.add("val_role_id_invalid", location=location, role_id=btn.role_id)
             continue
 
-        _validate_button_identity(row_idx, btn, seen, errors)
+        _validate_button_identity(location, btn, seen, errors)
 
         if btn.template_ref is not None:
             continue
 
         if btn.label is None and btn.emoji is None:
-            errors.add("val_button_needs_label", row=row_idx, role_id=btn.role_id)
+            errors.add("val_button_needs_label", location=location, role_id=btn.role_id)
 
         if btn.color not in _VALID_COLORS:
             errors.add(
-                "val_button_invalid_color", row=row_idx, role_id=btn.role_id, color=btn.color
+                "val_button_invalid_color", location=location, role_id=btn.role_id, color=btn.color
             )
 
         if btn.mode not in _VALID_MODES:
-            errors.add("val_button_invalid_mode", row=row_idx, role_id=btn.role_id, mode=btn.mode)
+            errors.add(
+                "val_button_invalid_mode", location=location, role_id=btn.role_id, mode=btn.mode
+            )
 
 
 def _validate_section(idx: int, node: SectionNode, errors: _Errors) -> None:
@@ -160,8 +171,8 @@ def _validate_section(idx: int, node: SectionNode, errors: _Errors) -> None:
                 length=len(node.accessory.description),
             )
     else:
-        seen = _SeenButtons()
-        _validate_button_row(idx, ActionRowGroup(buttons=[node.accessory]), seen, errors)
+        location = translator.translate("val_location_section", lang=errors.lang, index=idx)
+        _validate_buttons(location, [node.accessory], _SeenButtons(), errors)
 
 
 def _validate_image(idx: int, node: ImageNode, errors: _Errors) -> None:
