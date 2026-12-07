@@ -59,6 +59,8 @@ cannot_assign_roles: |-
 perm_missing_manage_roles: "{member} does not have the **Manage Roles** permission"
 perm_role_not_below: "Role **{role}** is not below {member}'s highest role"
 perm_author_not_member: "The message author ({author}) is not a member of this server"
+panel_user_message_only: Role panels can only be created from messages sent by a user, not by a bot or webhook.
+template_user_message_only: Templates can only be defined from messages sent by a user, not by a bot or webhook.
 val_webhook_name_length: Webhook name must be between 1 and 80 characters (got {length})
 val_webhook_avatar_url: Webhook avatar must be a valid HTTP(S) URL (got {url!r})
 val_location_row: Row {row}

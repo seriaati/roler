@@ -253,6 +253,12 @@ class RolesCog(commands.Cog):
     @app_commands.checks.has_permissions(manage_roles=True)
     async def _create_role_panel(self, interaction: Interaction, message: discord.Message) -> None:
         lang = interaction.locale.value
+        if message.author.bot or message.webhook_id is not None:
+            await interaction.response.send_message(
+                translator.translate("panel_user_message_only", lang=lang), ephemeral=True
+            )
+            return
+
         if not message.content:
             await interaction.response.send_message(
                 translator.translate("no_text_content", lang=lang), ephemeral=True
