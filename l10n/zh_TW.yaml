@@ -53,6 +53,11 @@ no_role_permission: 我沒有指派該身分組的權限。
 something_went_wrong: 發生錯誤，請再試一次。
 role_id_not_found: 身分組 `{role_id}` 已不存在。
 role_name_not_found: 在此伺服器中找不到名為 **{role}** 的身分組。
+cannot_assign_roles: |-
+  ❌ **你無法發放以下身分組：**
+  {errors}
+perm_missing_manage_roles: "{member} 沒有 **管理身分組** 權限"
+perm_role_not_below: "身分組 **{role}** 不低於 {member} 的最高身分組"
 val_webhook_name_length: Webhook 名稱長度必須介於 1 到 80 個字元之間（目前為 {length} 個）
 val_webhook_avatar_url: Webhook 頭像必須是有效的 HTTP(S) 網址（目前為 {url!r}）
 val_location_row: 第 {row} 列

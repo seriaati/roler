@@ -13,6 +13,7 @@ from app.core.translator import translator
 from app.db.models import PanelTemplate
 from app.markup import parse_template
 from app.markup.validator import validate
+from app.panel.permissions import check_role_hierarchy
 
 if TYPE_CHECKING:
     from app.types import Interaction
@@ -52,7 +53,7 @@ class TemplatesCog(commands.Cog):
         )
 
     @app_commands.checks.has_permissions(manage_roles=True)
-    async def _define_template(self, interaction: Interaction, message: discord.Message) -> None:
+    async def _define_template(self, interaction: Interaction, message: discord.Message) -> None:  # noqa: PLR0911
         lang = interaction.locale.value
         if not message.content:
             await interaction.response.send_message(
@@ -88,6 +89,21 @@ class TemplatesCog(commands.Cog):
             error_list = "\n".join(f"• {e}" for e in errors)
             await interaction.response.send_message(
                 translator.translate("template_has_errors", lang=lang, errors=error_list),
+                ephemeral=True,
+            )
+            return
+
+        if not isinstance(interaction.user, discord.Member):
+            await interaction.response.send_message(
+                translator.translate("server_only_command", lang=lang), ephemeral=True
+            )
+            return
+
+        errors = check_role_hierarchy(interaction.user, parsed, lang=lang)
+        if errors:
+            error_list = "\n".join(f"• {e}" for e in errors)
+            await interaction.response.send_message(
+                translator.translate("cannot_assign_roles", lang=lang, errors=error_list),
                 ephemeral=True,
             )
             return

@@ -12,6 +12,7 @@ from app.core.translator import DEFAULT_LANG, translator
 from app.db.models import RolePanel
 from app.markup import parse_template
 from app.markup.validator import validate
+from app.panel.permissions import check_role_hierarchy
 from app.panel.renderer import render
 from app.utils.sponsors import is_sponsor
 
@@ -265,6 +266,21 @@ class RolesCog(commands.Cog):
             error_list = "\n".join(f"• {e}" for e in errors)
             await interaction.response.send_message(
                 translator.translate("template_has_errors", lang=lang, errors=error_list),
+                ephemeral=True,
+            )
+            return
+
+        if not isinstance(interaction.user, discord.Member):
+            await interaction.response.send_message(
+                translator.translate("server_only_command", lang=lang), ephemeral=True
+            )
+            return
+
+        errors = check_role_hierarchy(interaction.user, template, lang=lang)
+        if errors:
+            error_list = "\n".join(f"• {e}" for e in errors)
+            await interaction.response.send_message(
+                translator.translate("cannot_assign_roles", lang=lang, errors=error_list),
                 ephemeral=True,
             )
             return

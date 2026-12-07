@@ -53,6 +53,11 @@ no_role_permission: I don't have permission to assign that role.
 something_went_wrong: Something went wrong. Please try again.
 role_id_not_found: Role `{role_id}` no longer exists.
 role_name_not_found: No role named **{role}** was found in this server.
+cannot_assign_roles: |-
+  ❌ **You cannot hand out these roles:**
+  {errors}
+perm_missing_manage_roles: "{member} does not have the **Manage Roles** permission"
+perm_role_not_below: "Role **{role}** is not below {member}'s highest role"
 val_webhook_name_length: Webhook name must be between 1 and 80 characters (got {length})
 val_webhook_avatar_url: Webhook avatar must be a valid HTTP(S) URL (got {url!r})
 val_location_row: Row {row}
