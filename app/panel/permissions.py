@@ -47,3 +47,21 @@ def check_role_hierarchy(
                 )
             )
     return errors
+
+
+async def check_message_author(
+    message: discord.Message, template: ParsedTemplate, *, lang: str
+) -> list[str]:
+    """Check that the author of an edited source message may hand out every role in it."""
+    assert message.guild is not None
+    member = message.guild.get_member(message.author.id)
+    if member is None:
+        try:
+            member = await message.guild.fetch_member(message.author.id)
+        except discord.HTTPException:
+            return [
+                translator.translate(
+                    "perm_author_not_member", lang=lang, author=message.author.mention
+                )
+            ]
+    return check_role_hierarchy(member, template, lang=lang)

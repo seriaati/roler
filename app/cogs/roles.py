@@ -12,7 +12,7 @@ from app.core.translator import DEFAULT_LANG, translator
 from app.db.models import RolePanel
 from app.markup import parse_template
 from app.markup.validator import validate
-from app.panel.permissions import check_role_hierarchy
+from app.panel.permissions import check_message_author, check_role_hierarchy
 from app.panel.renderer import render
 from app.utils.sponsors import is_sponsor
 
@@ -336,7 +336,7 @@ class RolesCog(commands.Cog):
         )
 
     @commands.Cog.listener()
-    async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent) -> None:  # noqa: PLR0911
+    async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent) -> None:  # noqa: PLR0911, PLR0912
         panel = await RolePanel.filter(source_message_id=payload.message_id).first()
         if panel is None:
             return
@@ -352,6 +352,14 @@ class RolesCog(commands.Cog):
         template = parse_template(source_message.content)
         errors = validate(template, lang=channel.guild.preferred_locale.value)
 
+        if errors:
+            await self._notify_creator_of_errors(panel, payload.message_id, errors)
+            return
+
+        # Whoever edits the source message controls the panel, so re-check their authority.
+        errors = await check_message_author(
+            source_message, template, lang=channel.guild.preferred_locale.value
+        )
         if errors:
             await self._notify_creator_of_errors(panel, payload.message_id, errors)
             return

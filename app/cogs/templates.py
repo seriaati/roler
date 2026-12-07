@@ -13,7 +13,7 @@ from app.core.translator import translator
 from app.db.models import PanelTemplate
 from app.markup import parse_template
 from app.markup.validator import validate
-from app.panel.permissions import check_role_hierarchy
+from app.panel.permissions import check_message_author, check_role_hierarchy
 
 if TYPE_CHECKING:
     from app.types import Interaction
@@ -193,6 +193,14 @@ class TemplatesCog(commands.Cog):
                 return
 
         errors = validate(parsed, lang=lang)
+        if errors:
+            await _notify_template_creator(
+                self.bot, record.created_by, payload.message_id, errors, lang=lang
+            )
+            return
+
+        # Whoever edits the source message controls the template, so re-check their authority.
+        errors = await check_message_author(message, parsed, lang=lang)
         if errors:
             await _notify_template_creator(
                 self.bot, record.created_by, payload.message_id, errors, lang=lang

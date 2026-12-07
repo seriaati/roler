@@ -58,6 +58,7 @@ cannot_assign_roles: |-
   {errors}
 perm_missing_manage_roles: "{member} 沒有 **管理身分組** 權限"
 perm_role_not_below: "身分組 **{role}** 不低於 {member} 的最高身分組"
+perm_author_not_member: "訊息作者（{author}）不是此伺服器的成員"
 val_webhook_name_length: Webhook 名稱長度必須介於 1 到 80 個字元之間（目前為 {length} 個）
 val_webhook_avatar_url: Webhook 頭像必須是有效的 HTTP(S) 網址（目前為 {url!r}）
 val_location_row: 第 {row} 列
