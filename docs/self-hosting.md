@@ -1,5 +1,9 @@
 # Self-Hosting
 
+Need a machine?
+
+[![Deploy on Blip Host](https://bliphost.com/img/badges/deploy.svg)](https://bliphost.com/r/5v4f4usf)
+
 ## Requirements
 
 - Python 3.14+
