@@ -16,6 +16,8 @@ on:
 jobs:
   bump-version:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -26,7 +28,7 @@ jobs:
         uses: seriaati/update-ver-num@main
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          bump_level: ${{ github.event.inputs.bump_level }}
+          bump_type: ${{ github.event.inputs.bump_level }}
 
       - name: Create release
         uses: seriaati/create-release@main
